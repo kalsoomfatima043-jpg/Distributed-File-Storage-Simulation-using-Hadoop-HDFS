@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+    <title>Hadoop HDFS Dashboard</title>
+
+    <style>
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body { font-family: Arial, sans-serif; background: #f1f5f9; color: #1e293b; }
+
+        .header { background: linear-gradient(135deg, #3b82f6, #7c3aed); padding: 30px; text-align: center; }
+
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; color: white; }
+
+        .header p { color: #e0e7ff; }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+
+        .card { background: #ffffff; border-radius: 12px; padding: 25px; border-left: 4px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+
+        .card h3 { color: #64748b; font-size: 0.9em; text-transform: uppercase; margin-bottom: 10px; }
+
+        .card .value { font-size: 2em; font-weight: bold; color: #1e293b; }
+
+        .card .sub { color: #94a3b8; font-size: 0.85em; margin-top: 5px; }
+
+        .status-ok { color: #22c55e; }
+
+        .section { background: #ffffff; border-radius: 12px; padding: 25px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+
+        .section h2 { color: #3b82f6; margin-bottom: 20px; font-size: 1.3em; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th { background: #f8fafc; color: #64748b; padding: 12px; text-align: left; font-size: 0.85em; border-bottom: 2px solid #e2e8f0; }
+
+        td { padding: 12px; border-bottom: 1px solid #f1f5f9; font-size: 0.9em; color: #334155; }
+
+        tr:hover { background: #f8fafc; }
+
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.8em; }
+
+        .badge-green { background: #dcfce7; color: #16a34a; }
+
+        .badge-blue { background: #dbeafe; color: #2563eb; }
+
+        .btn { padding: 7px 14px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.85em; margin: 2px; font-weight: 500; }
+
+        .btn-blue { background: #3b82f6; color: white; }
+
+        .btn-green { background: #22c55e; color: white; }
+
+        .btn-red { background: #ef4444; color: white; }
+
+        .btn-yellow { background: #f59e0b; color: white; }
+
+        .btn:hover { opacity: 0.85; }
+
+        .file-link { color: #3b82f6; cursor: pointer; text-decoration: underline; }
+
+        .create-form { display: grid; gap: 15px; }
+
+        .create-form input, .create-form textarea {
+
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+
+            color: #1e293b; padding: 12px; font-size: 0.95em; width: 100%;
+
+        }
+
+        .create-form textarea { height: 120px; resize: vertical; font-family: monospace; }
+
+        .create-form input:focus, .create-form textarea:focus { outline: none; border-color: #3b82f6; }
+
+        .search-bar { display: flex; gap: 10px; margin-bottom: 15px; }
+
+        .search-bar input { flex: 1; background: #f8fafc; border: 1px solid #e2e8f0;
+
+            border-radius: 8px; color: #1e293b; padding: 10px 15px; font-size: 0.95em; }
+
+        .search-bar input:focus { outline: none; border-color: #3b82f6; }
+
+        .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+
+            background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; }
+
+        .modal-overlay.active { display:flex; }
+
+        .modal { background:#ffffff; border-radius:12px; padding:30px; width:90%; max-width:700px;
+
+            max-height:80vh; overflow-y:auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+
+        .modal h3 { color:#3b82f6; margin-bottom:10px; }
+
+        .modal pre { background:#f8fafc; padding:20px; border-radius:8px; color:#334155;
+
+            font-size:0.85em; white-space:pre-wrap; word-break:break-all; max-height:350px; overflow-y:auto; border: 1px solid #e2e8f0; }
+
+        .modal-close { float:right; background:#ef4444; color:white; border:none;
+
+            padding:6px 14px; border-radius:6px; cursor:pointer; }
+
+        .confirm-modal { background:#ffffff; border-radius:12px; padding:30px; width:90%;
+
+            max-width:400px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); text-align:center; }
+
+        .alert { padding: 12px 18px; border-radius: 8px; margin-bottom: 15px; font-size: 0.9em; }
+
+        .alert-green { background: #dcfce7; color: #16a34a; border: 1px solid #86efac; }
+
+        .alert-red { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+
+        .bar { background: #e2e8f0; border-radius: 10px; height: 8px; margin-top: 8px; }
+
+        .bar-fill { background: linear-gradient(90deg, #3b82f6, #7c3aed); height: 8px; border-radius: 10px; }
+
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        .comp-card { background: #f8fafc; border-radius: 8px; padding: 20px; text-align: center; border: 1px solid #e2e8f0; }
+
+        .comp-card h4 { color: #64748b; margin-bottom: 15px; }
+
+        .time-value { font-size: 2.5em; font-weight: bold; }
+
+        .python-color { color: #f59e0b; }
+
+        .hadoop-color { color: #3b82f6; }
+
+        .footer { text-align: center; padding: 20px; color: #94a3b8; font-size: 0.85em; }
+
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+    <div class="header">
+
+        <h1>🐘 Hadoop HDFS Monitor</h1>
+
+        <p>Distributed File Storage Simulation — Live Dashboard</p>
+
+    </div>
+
+    <div class="container">
+
+        <div class="grid">
+
+            <div class="card">
+
+                <h3>Cluster Status</h3>
+
+                <div class="value status-ok">● ACTIVE</div>
+
+                <div class="sub">Hadoop 3.3.6 Running</div>
+
+            </div>
+
+            <div class="card">
+
+                <h3>Live DataNodes</h3>
+
+                <div class="value">1</div>
+
+                <div class="sub">Nodes Connected</div>
+
+            </div>
+
+            <div class="card">
+
+                <h3>HDFS Storage Used</h3>
+
+                <div class="value">85 MB</div>
+
+                <div class="sub">of 1006 GB Total</div>
+
+            </div>
+
+            <div class="card">
+
+                <h3>Files in HDFS</h3>
+
+                <div class="value">2</div>
+
+                <div class="sub">Stored Successfully</div>
+
+            </div>
+
+        </div>
+
+        <div class="section">
+
+            <h2>📊 Live Charts</h2>
+
+            <div class="charts-grid">
+
+                <div>
+
+                    <h3 style="color:#64748b; margin-bottom:15px; font-size:1em;">Storage Usage</h3>
+
+                    <canvas id="storageChart" height="817" style="display: block; box-sizing: border-box; height: 545px; width: 545px;" width="817"></canvas>
+
+                </div>
+
+                <div>
+
+                    <h3 style="color:#64748b; margin-bottom:15px; font-size:1em;">File Sizes (KB)</h3>
+
+                    <canvas id="fileSizeChart" height="544" width="817" style="display: block; box-sizing: border-box; height: 363px; width: 545px;"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="section">
+
+            <h2>➕ Create New File in HDFS</h2>
+
+            
+
+            <form method="POST" action="/create" class="create-form">
+
+                <input type="text" name="filename" placeholder="File name (e.g. myfile.txt)" required="">
+
+                <textarea name="content" placeholder="Type your file content here..."></textarea>
+
+                <div><button type="submit" class="btn btn-green">💾 Save to HDFS</button></div>
+
+            </form>
+
+        </div>
+
+        <div class="section">
+
+            <h2>📁 HDFS Files</h2>
+
+            <div class="search-bar">
+
+                <input type="text" id="searchInput" placeholder="🔍 Search file name..." oninput="searchFiles()">
+
+            </div>
+
+            <table>
+
+                <tbody><tr>
+
+                    <th>File Name</th><th>Size</th><th>Replication</th><th>Status</th><th>Actions</th>
+
+                </tr>
+
+                
+
+                <tr class="file-row" data-name="huge_dataset.txt">
+
+                    <td><span class="file-link" onclick="viewFile(&#39;/user/kiran/input/huge_dataset.txt&#39;, &#39;huge_dataset.txt&#39;)">📄 huge_dataset.txt</span></td>
+
+                    <td>8.3 MB</td>
+
+                    <td>2x</td>
+
+                    <td><span class="badge badge-green">✓ HEALTHY</span></td>
+
+                    <td>
+
+                        <button class="btn btn-blue" onclick="viewFile(&#39;/user/kiran/input/huge_dataset.txt&#39;, &#39;huge_dataset.txt&#39;)">👁 View</button>
+
+                        <button class="btn btn-yellow" onclick="downloadFile(&#39;/user/kiran/input/huge_dataset.txt&#39;, &#39;huge_dataset.txt&#39;)">📥 Download</button>
+
+                        <button class="btn btn-red" onclick="confirmDelete(&#39;/user/kiran/input/huge_dataset.txt&#39;, &#39;huge_dataset.txt&#39;)">🗑️ Delete</button>
+
+                    </td>
+
+                </tr>
+
+                
+
+                <tr class="file-row" data-name="sample_data.txt">
+
+                    <td><span class="file-link" onclick="viewFile(&#39;/user/kiran/input/sample_data.txt&#39;, &#39;sample_data.txt&#39;)">📄 sample_data.txt</span></td>
+
+                    <td>194 B</td>
+
+                    <td>1x</td>
+
+                    <td><span class="badge badge-green">✓ HEALTHY</span></td>
+
+                    <td>
+
+                        <button class="btn btn-blue" onclick="viewFile(&#39;/user/kiran/input/sample_data.txt&#39;, &#39;sample_data.txt&#39;)">👁 View</button>
+
+                        <button class="btn btn-yellow" onclick="downloadFile(&#39;/user/kiran/input/sample_data.txt&#39;, &#39;sample_data.txt&#39;)">📥 Download</button>
+
+                        <button class="btn btn-red" onclick="confirmDelete(&#39;/user/kiran/input/sample_data.txt&#39;, &#39;sample_data.txt&#39;)">🗑️ Delete</button>
+
+                    </td>
+
+                </tr>
+
+                
+
+            </tbody></table>
+
+            <p id="noResults" style="display:none; color:#94a3b8; padding:15px; text-align:center;">No files found.</p>
+
+        </div>
+
+        <div class="section">
+
+            <h2>⚡ Performance Comparison</h2>
+
+            <div class="comparison">
+
+                <div class="comp-card">
+
+                    <h4>Normal Python</h4>
+
+                    <div class="time-value python-color">1.47s</div>
+
+                    <p style="color:#94a3b8; margin-top:10px;">Single machine processing<br>1 Million lines</p>
+
+                    <p style="margin-top:15px; color:#f59e0b;">Limited to 1 computer RAM</p>
+
+                </div>
+
+                <div class="comp-card">
+
+                    <h4>Hadoop MapReduce</h4>
+
+                    <div class="time-value hadoop-color">23.7s</div>
+
+                    <p style="color:#94a3b8; margin-top:10px;">Pseudo-distributed mode<br>1 Million lines</p>
+
+                    <p style="margin-top:15px; color:#3b82f6;">Scales to 1000s of machines</p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="section">
+
+            <h2>🔄 Replication Status</h2>
+
+            <table>
+
+                <tbody><tr><th>File</th><th>Replication Factor</th><th>Live Replicas</th><th>Missing</th><th>Health</th></tr>
+
+                <tr><td>sample_data.txt</td><td>1</td><td>1</td><td>0</td><td><span class="badge badge-green">✓ HEALTHY</span></td></tr>
+
+                <tr><td>big_dataset.txt</td><td>1</td><td>1</td><td>0</td><td><span class="badge badge-green">✓ HEALTHY</span></td></tr>
+
+                <tr><td>huge_dataset.txt</td><td>2</td><td>1</td><td>1</td><td><span class="badge badge-green">✓ HEALTHY (1 node only)</span></td></tr>
+
+            </tbody></table>
+
+        </div>
+
+        <div class="section">
+
+            <h2>📊 MapReduce Results (Word Count)</h2>
+
+            <table>
+
+                <tbody><tr><th>Word</th><th>Count</th><th>Frequency Bar</th></tr>
+
+                
+
+                <tr>
+
+                    <td>BigData</td>
+
+                    <td>100453</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:100%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>Hadoop</td>
+
+                    <td>100228</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>NameNode</td>
+
+                    <td>100211</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>MapReduce</td>
+
+                    <td>100170</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>processing</td>
+
+                    <td>100168</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>cluster</td>
+
+                    <td>100093</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>distributed</td>
+
+                    <td>99699</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>storage</td>
+
+                    <td>99685</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>HDFS</td>
+
+                    <td>99672</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+                <tr>
+
+                    <td>DataNode</td>
+
+                    <td>99621</td>
+
+                    <td><div class="bar"><div class="bar-fill" style="width:99%"></div></div></td>
+
+                </tr>
+
+                
+
+            </tbody></table>
+
+        </div>
+
+    </div>
+
+    <div class="footer">Hadoop HDFS Simulation Dashboard | 2026</div>
+
+    <div class="modal-overlay" id="modalOverlay">
+
+        <div class="modal">
+
+            <button class="modal-close" onclick="closeModal()">✕ Close</button>
+
+            <h3 id="modalTitle">📄 File Content</h3>
+
+            <p style="color:#94a3b8; font-size:0.85em; margin-bottom:15px;" id="modalPath"></p>
+
+            <pre id="modalContent">Loading...</pre>
+
+            <div style="margin-top:15px;">
+
+                <button class="btn btn-yellow" id="modalDownloadBtn">📥 Download</button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal-overlay" id="deleteOverlay">
+
+        <div class="confirm-modal">
+
+            <h3 style="color:#ef4444; margin-bottom:15px;">🗑️ Delete File?</h3>
+
+            <p style="color:#64748b; margin-bottom:10px;" id="deleteFileName"></p>
+
+            <p style="color:#94a3b8; font-size:0.85em; margin-bottom:25px;">Ye file HDFS se permanently delete ho jayegi!</p>
+
+            <button class="btn btn-red" id="confirmDeleteBtn">Yes, Delete</button>
+
+            <button class="btn btn-blue" onclick="closeDelete()" style="margin-left:10px;">Cancel</button>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        new Chart(document.getElementById('storageChart'), {
+
+            type: 'doughnut',
+
+            data: {
+
+                labels: ['Used (85 MB)', 'Free (1006 GB)'],
+
+                datasets: [{
+
+                    data: [85, 1006000],
+
+                    backgroundColor: ['#3b82f6', '#e2e8f0'],
+
+                    borderColor: ['#2563eb', '#cbd5e1'],
+
+                    borderWidth: 2
+
+                }]
+
+            },
+
+            options: {
+
+                cutout: '70%',
+
+                plugins: { legend: { labels: { color: '#64748b' } } }
+
+            }
+
+        });
+
+        const fileNames = ["huge_dataset.txt", "sample_data.txt"];
+
+        const fileSizes = [8496.3, 0.2];
+
+        new Chart(document.getElementById('fileSizeChart'), {
+
+            type: 'bar',
+
+            data: {
+
+                labels: fileNames,
+
+                datasets: [{
+
+                    label: 'Size (KB)',
+
+                    data: fileSizes,
+
+                    backgroundColor: ['#3b82f6', '#7c3aed', '#22c55e'],
+
+                    borderRadius: 6,
+
+                }]
+
+            },
+
+            options: {
+
+                plugins: { legend: { labels: { color: '#64748b' } } },
+
+                scales: {
+
+                    x: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' } },
+
+                    y: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' } }
+
+                }
+
+            }
+
+        });
+
+        function searchFiles() {
+
+            const q = document.getElementById('searchInput').value.toLowerCase();
+
+            const rows = document.querySelectorAll('.file-row');
+
+            let found = 0;
+
+            rows.forEach(row => {
+
+                const name = row.getAttribute('data-name');
+
+                if (name.includes(q)) { row.style.display = ''; found++; }
+
+                else row.style.display = 'none';
+
+            });
+
+            document.getElementById('noResults').style.display = found === 0 ? 'block' : 'none';
+
+        }
+
+        function viewFile(path, name) {
+
+            document.getElementById('modalOverlay').classList.add('active');
+
+            document.getElementById('modalTitle').innerText = '📄 ' + name;
+
+            document.getElementById('modalPath').innerText = 'HDFS Path: ' + path;
+
+            document.getElementById('modalContent').innerText = 'Loading...';
+
+            document.getElementById('modalDownloadBtn').onclick = () => downloadFile(path, name);
+
+            fetch('/view?path=' + encodeURIComponent(path))
+
+                .then(r => r.json())
+
+                .then(data => { document.getElementById('modalContent').innerText = data.content; });
+
+        }
+
+        function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
+
+        document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+        function downloadFile(path, name) {
+
+            window.location.href = '/download?path=' + encodeURIComponent(path) + '&name=' + encodeURIComponent(name);
+
+        }
+
+        function confirmDelete(path, name) {
+
+            document.getElementById('deleteFileName').innerText = '📄 ' + name;
+
+            document.getElementById('deleteOverlay').classList.add('active');
+
+            document.getElementById('confirmDeleteBtn').onclick = function() {
+
+                fetch('/delete?path=' + encodeURIComponent(path), {method:'POST'})
+
+                    .then(r => r.json())
+
+                    .then(data => { closeDelete(); if(data.success) location.reload(); else alert('Error: ' + data.msg); });
+
+            };
+
+        }
+
+        function closeDelete() { document.getElementById('deleteOverlay').classList.remove('active'); }
+
+        document.getElementById('deleteOverlay').addEventListener('click', function(e) { if (e.target === this) closeDelete(); });
+
+    </script>
+
+
+
+
+</body></html>
